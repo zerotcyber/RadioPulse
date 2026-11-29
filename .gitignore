@@ -85,10 +85,13 @@ release.properties
 keystore.properties
 
 
-
+# Virtual Environment
 backend/.venv/
 **/__pycache__/
 *.pyc
+.venv
+venv
+*venv
 
 
 # Secrets and local data
