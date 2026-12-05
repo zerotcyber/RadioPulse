@@ -1,4 +1,5 @@
-from typing import Self, Literal
+from typing import Any, Literal, Self
+from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 class Summary(BaseModel):
@@ -134,3 +135,38 @@ class NetPerf(BaseModel):
 
 
 
+
+
+MAX_BATCH = 100
+
+
+class Measurement(BaseModel):
+    schema_version: Literal[1]
+    measurement_id: UUID
+    created_at_ms: int = Field(gt=0)
+    sub_id: int = Field(ge=0)
+    carrier: str | None
+    radio: Radio | None = None
+    netperf: NetPerf | None = None
+
+    @model_validator(mode="after")
+    def at_least_one_block(self) -> Self:
+        if self.radio is None and self.netperf is None:
+            raise ValueError("at least one of radio and netperf is required")
+        return self
+
+
+class BatchRequest(BaseModel):
+    device_id: UUID
+    measurements: list[Any] = Field(min_length=1, max_length=MAX_BATCH)
+
+
+class ItemResult(BaseModel):
+    index: int
+    measurement_id: str | None
+    status: Literal["accepted", "duplicate", "rejected"]
+    reason: str | None
+
+
+class BatchResponse(BaseModel):
+    results: list[ItemResult]
